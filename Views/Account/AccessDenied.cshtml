@@ -1,0 +1,10 @@
+@{ ViewData["Title"] = "Access Denied"; }
+
+<div class="max-w-md mx-auto mt-20 text-center">
+    <div class="cc-card p-8">
+        <svg class="w-16 h-16 text-cc-danger mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+        <h1 class="font-heading text-2xl text-cc-danger mb-2">ACCESS DENIED</h1>
+        <p class="text-cc-muted mb-6">You don't have permission to access this resource.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn text-white cursor-pointer" style="background:#FF5500;border:none;border-radius:2px;">Go Home</a>
+    </div>
+</div>

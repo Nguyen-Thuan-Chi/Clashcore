@@ -1,0 +1,59 @@
+@model CreateTeamViewModel
+@{ ViewData["Title"] = "Create Team"; }
+
+<div class="max-w-lg mx-auto mt-8">
+    <div class="cc-card p-8">
+        <h1 class="font-heading text-3xl text-white mb-2 flex items-center justify-center gap-3">
+            <span class="flex items-center justify-center w-10 h-10 rounded-lg bg-cc-primary/20 text-cc-primary">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </span>
+            CREATE <span class="text-cc-primary">TEAM</span>
+        </h1>
+        <p class="text-slate-400 text-sm text-center mb-8">Establish your legacy. Form a team, invite players, and dominate the tournaments.</p>
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="All" class="bg-red-500/10 border border-red-500/20 text-red-400 text-sm mb-6 p-4 rounded-lg hidden [&:not(:empty)]:block"></div>
+
+            <div class="mb-6">
+                <label asp-for="Name" class="block text-slate-300 text-sm font-semibold mb-2">Team Name</label>
+                <div class="relative">
+                    <svg class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+                    <input asp-for="Name" class="w-full bg-[#0b101a] border border-slate-700 text-white rounded-lg pl-10 pr-4 py-3 focus:outline-none focus:border-cc-primary focus:ring-1 focus:ring-cc-primary transition-colors" placeholder="e.g. Shadow Dragons" />
+                </div>
+                <span asp-validation-for="Name" class="text-red-400 text-xs mt-1 block"></span>
+            </div>
+
+            <div class="mb-8">
+                <label asp-for="Tag" class="block text-slate-300 text-sm font-semibold mb-2">Team Tag (2-5 chars)</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">[</span>
+                    <input asp-for="Tag" class="w-full bg-[#0b101a] border border-slate-700 text-white rounded-lg px-8 py-3 focus:outline-none focus:border-cc-primary focus:ring-1 focus:ring-cc-primary transition-colors uppercase font-mono tracking-widest" placeholder="SDG" maxlength="5" />
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">]</span>
+                </div>
+                <span asp-validation-for="Tag" class="text-red-400 text-xs mt-1 block"></span>
+            </div>
+
+            <div class="mb-10">
+                <label class="block text-slate-300 text-sm font-semibold mb-3">Select Team Avatar</label>
+                <div class="grid grid-cols-4 gap-3 bg-[#0b101a] p-4 rounded-xl border border-slate-800 shadow-inner">
+                    @for(int i = 1; i <= 8; i++)
+                    {
+                        <label class="cursor-pointer relative group block aspect-square">
+                            <input type="radio" name="AvatarUrl" value="/images/team-avatars/@(i).svg" class="peer sr-only" @(i == 1 ? "checked" : "") />
+                            <div class="absolute inset-0 rounded-xl border-2 border-transparent peer-checked:border-cc-primary bg-slate-800/80 peer-checked:bg-cc-primary/10 transition-all duration-300 group-hover:border-slate-500 p-2 overflow-hidden shadow-md">
+                                <img src="/images/team-avatars/@(i).svg" alt="Avatar @i" class="w-full h-full object-contain rounded-lg drop-shadow-lg group-hover:scale-110 transition-transform duration-300" />
+                            </div>
+                            <div class="absolute -top-2 -right-2 bg-cc-primary text-white p-1 rounded-full opacity-0 peer-checked:opacity-100 shadow-[0_0_10px_rgba(255,85,0,0.5)] transform scale-50 peer-checked:scale-100 transition-all duration-300 z-10">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                            </div>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <button type="submit" class="w-full btn text-white bg-gradient-to-r from-cc-primary to-orange-600 hover:from-orange-600 hover:to-cc-primary border-none shadow-[0_0_20px_rgba(255,85,0,0.2)] hover:shadow-[0_0_30px_rgba(255,85,0,0.4)] transition-all duration-300 rounded-lg py-4 h-auto text-lg uppercase tracking-wider font-bold">
+                Deploy Team
+            </button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model EnterResultViewModel
+@{ ViewData["Title"] = "Enter Match Result"; }
+
+<div class="max-w-lg mx-auto mt-8">
+    <div class="cc-card p-8">
+        <h1 class="font-heading text-2xl text-cc-text mb-6">
+            <span class="text-cc-primary">ENTER</span> RESULT
+        </h1>
+
+        <div class="flex items-center justify-center gap-4 mb-8">
+            <div class="text-center">
+                <div class="font-heading text-lg text-cc-text">@Model.Team1Name</div>
+            </div>
+            <span class="font-heading text-2xl text-cc-muted">VS</span>
+            <div class="text-center">
+                <div class="font-heading text-lg text-cc-text">@Model.Team2Name</div>
+            </div>
+        </div>
+
+        <form asp-action="EnterResult" method="post">
+            <input type="hidden" asp-for="MatchId" />
+            <input type="hidden" asp-for="Team1Id" />
+            <input type="hidden" asp-for="Team2Id" />
+            <input type="hidden" asp-for="Team1Name" />
+            <input type="hidden" asp-for="Team2Name" />
+
+            <div class="mb-4">
+                <label class="block text-cc-muted text-sm mb-1">Winner</label>
+                <select asp-for="WinnerTeamId" class="cc-input w-full px-4 py-2.5 cursor-pointer">
+                    <option value="">— Select Winner —</option>
+                    <option value="@Model.Team1Id">@Model.Team1Name</option>
+                    <option value="@Model.Team2Id">@Model.Team2Name</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label asp-for="WinnerScore" class="block text-cc-muted text-sm mb-1">Winner Score</label>
+                    <input asp-for="WinnerScore" type="number" min="0" class="cc-input w-full px-4 py-2.5" />
+                </div>
+                <div>
+                    <label asp-for="LoserScore" class="block text-cc-muted text-sm mb-1">Loser Score</label>
+                    <input asp-for="LoserScore" type="number" min="0" class="cc-input w-full px-4 py-2.5" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn w-full text-white cursor-pointer" style="background:#FF5500;border:none;border-radius:2px;">Submit Result</button>
+        </form>
+    </div>
+</div>

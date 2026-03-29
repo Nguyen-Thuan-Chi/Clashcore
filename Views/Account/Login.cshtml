@@ -1,0 +1,39 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Login"; }
+
+<div class="max-w-md mx-auto mt-12">
+    <div class="cc-card p-8">
+        <h1 class="font-heading text-2xl text-cc-text text-center mb-6">
+            <span class="text-cc-primary">SIGN</span> IN
+        </h1>
+
+        <form asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="All" class="text-cc-danger text-sm mb-4"></div>
+
+            <div class="mb-4">
+                <label asp-for="Email" class="block text-cc-muted text-sm mb-1">Email</label>
+                <input asp-for="Email" class="cc-input w-full px-4 py-2.5" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="text-cc-danger text-xs"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Password" class="block text-cc-muted text-sm mb-1">Password</label>
+                <input asp-for="Password" class="cc-input w-full px-4 py-2.5" type="password" placeholder="••••••" />
+                <span asp-validation-for="Password" class="text-cc-danger text-xs"></span>
+            </div>
+
+            <div class="flex items-center gap-2 mb-6">
+                <input asp-for="RememberMe" type="checkbox" class="checkbox checkbox-sm" style="border-radius:2px;" />
+                <label asp-for="RememberMe" class="text-cc-muted text-sm cursor-pointer">Remember me</label>
+            </div>
+
+            <button type="submit" class="btn w-full text-white cursor-pointer" style="background:#FF5500;border:none;border-radius:2px;">Sign In</button>
+        </form>
+
+        <p class="text-cc-muted text-sm text-center mt-6">
+            Don't have an account?
+            <a asp-controller="Account" asp-action="Register" class="text-cc-primary hover:underline cursor-pointer">Register</a>
+        </p>
+    </div>
+</div>

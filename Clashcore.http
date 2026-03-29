@@ -1,0 +1,6 @@
+@Clashcore_HostAddress = http://localhost:5043
+
+GET {{Clashcore_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

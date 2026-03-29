@@ -1,0 +1,33 @@
+@model CreateTournamentViewModel
+@{ ViewData["Title"] = "Create Tournament"; }
+
+<div class="max-w-lg mx-auto mt-8">
+    <div class="cc-card p-8">
+        <h1 class="font-heading text-2xl text-cc-text mb-6">
+            <span class="text-cc-primary">CREATE</span> TOURNAMENT
+        </h1>
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="All" class="text-cc-danger text-sm mb-4"></div>
+
+            <div class="mb-4">
+                <label asp-for="Name" class="block text-cc-muted text-sm mb-1">Tournament Name</label>
+                <input asp-for="Name" class="cc-input w-full px-4 py-2.5" placeholder="e.g. Spring Championship 2026" />
+                <span asp-validation-for="Name" class="text-cc-danger text-xs"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Description" class="block text-cc-muted text-sm mb-1">Description</label>
+                <textarea asp-for="Description" class="cc-input w-full px-4 py-2.5" rows="3" placeholder="Tournament details..."></textarea>
+                <span asp-validation-for="Description" class="text-cc-danger text-xs"></span>
+            </div>
+
+            <div class="mb-6">
+                <label asp-for="MaxTeams" class="block text-cc-muted text-sm mb-1">Max Teams</label>
+                <input asp-for="MaxTeams" type="number" class="cc-input w-full px-4 py-2.5" min="2" max="64" />
+                <span asp-validation-for="MaxTeams" class="text-cc-danger text-xs"></span>
+            </div>
+
+            <button type="submit" class="btn w-full text-white cursor-pointer" style="background:#FF5500;border:none;border-radius:2px;">Create Tournament</button>
+        </form>
+    </div>
+</div>

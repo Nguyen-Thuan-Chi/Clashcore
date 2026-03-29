@@ -1,0 +1,153 @@
+@model List<Team>
+@{ ViewData["Title"] = "Leaderboard"; }
+
+<div class="flex items-center justify-between mb-8">
+    <h1 class="font-heading text-3xl text-white flex items-center gap-3">
+        <span class="flex items-center justify-center w-10 h-10 rounded-lg bg-cc-secondary/20 text-cc-secondary shadow-[0_0_15px_rgba(20,184,166,0.2)]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+        </span>
+        GLOBAL <span class="text-cc-secondary">LEADERBOARD</span>
+    </h1>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="flex items-center justify-center py-20 px-4 relative">
+        <div class="bg-[#0f172a] p-10 rounded-2xl border border-slate-800 text-center max-w-md shadow-2xl relative z-10 w-full">
+            <div class="w-20 h-20 mx-auto mb-6 flex items-center justify-center rounded-xl bg-cc-secondary/10 border border-cc-secondary/20 shadow-[0_0_20px_rgba(20,184,166,0.1)]">
+                <svg class="w-10 h-10 text-cc-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <h2 class="font-heading text-2xl text-white mb-2">No Players Yet</h2>
+            <p class="text-slate-400 text-sm">The ladder is empty. Get your teams active to climb the ranks.</p>
+        </div>
+    </div>
+}
+else
+{
+    <!-- TOP 3 PODIUM -->
+    @if (Model.Count >= 3)
+    {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 items-end pt-10">
+            @for (int i = 0; i < 3; i++)
+            {
+                var t = Model[i];
+                var captainName = t.Captain?.DisplayName ?? "Unknown";
+                var mmr = t.Captain?.PlayerProfile?.MMR ?? 0;
+                var podiumOrder = i switch { 0 => 2, 1 => 1, _ => 3 }; // Center is 1st (order 2 visually)
+                var podiumHeight = i switch { 0 => "h-[270px] md:-translate-y-8", 1 => "h-[250px]", _ => "h-[230px]" };
+                var (medalColor, glowColor, bgGradient, medalIcon) = i switch {
+                    0 => ("#FBBF24", "rgba(251,191,36,0.3)", "from-amber-600/20 to-[#0f172a]", "crown"), // Gold
+                    1 => ("#94A3B8", "rgba(148,163,184,0.3)", "from-slate-400/20 to-[#0f172a]", "medal"),   // Silver
+                    _ => ("#D97706", "rgba(217,119,6,0.3)", "from-orange-700/20 to-[#0f172a]", "medal")    // Bronze
+                };
+                
+                <div class="md:order-@podiumOrder w-full relative group">
+                    <!-- Glow behind -->
+                    <div class="absolute inset-0 rounded-2xl blur-[20px] bg-gradient-to-b @bgGradient opacity-50 transition-opacity duration-300"></div>
+                    
+                    <div class="@podiumHeight flex flex-col items-center justify-end pt-20 pb-6 px-6 rounded-2xl bg-[#0f172a] border border-slate-800 shadow-2xl relative z-10 border-t-4 transition-all duration-300 hover:scale-[1.02]"
+                         style="border-top-color:@medalColor;">
+                         
+                        <!-- Container for both avatars -->
+                        <div class="absolute -top-12 z-20 flex justify-center w-full">
+                            <div class="relative w-24 h-24 rounded-full bg-slate-900 border-4 shadow-[0_4px_20px_rgba(0,0,0,0.5)] flex items-center justify-center overflow-hidden"
+                                 style="border-color:@medalColor; box-shadow:0 0 25px @glowColor;">
+                                 @{
+                                     var teamAvatars = new[] { "Rengar", "KhaZix", "Hecarim", "Warwick", "Volibear", "Renekton", "AurelionSol", "Shyvana", "Ornn" };
+                                     var fallbackAvatar = $"https://ddragon.leagueoflegends.com/cdn/14.5.1/img/champion/{teamAvatars[Math.Abs(t.Id.GetHashCode()) % teamAvatars.Length]}.png";
+                                     var actualAvatar = string.IsNullOrEmpty(t.AvatarUrl) || t.AvatarUrl.EndsWith(".svg") ? fallbackAvatar : t.AvatarUrl;
+                                 }
+                                 <img src="@actualAvatar" alt="@t.Name" class="w-full h-full object-cover rounded-full" />
+                            </div>
+                            <!-- Captain Avatar Overlap -->
+                            <div class="absolute bottom-0 ml-16 w-8 h-8 rounded-full border-[3px] border-slate-900 bg-slate-800 shadow-lg overflow-hidden z-30 flex items-center justify-center p-[1px]" title="Captain: @captainName">
+                                 @{
+                                     var champions = new[] { "Ahri", "Yasuo", "Zed", "Jinx", "LeeSin", "Thresh", "Vayne", "Lucian" };
+                                     var champName = champions[Math.Abs(captainName.GetHashCode()) % champions.Length];
+                                 }
+                                 <img src="https://ddragon.leagueoflegends.com/cdn/14.5.1/img/champion/@(champName).png" alt="@captainName" class="w-full h-full object-cover rounded-full" />
+                            </div>
+                        </div>
+
+                        <div class="text-center w-full">
+                            <h3 class="font-heading text-xl text-white truncate mb-1" title="@t.Name">@t.Name</h3>
+                            <p class="text-slate-400 text-[10px] font-bold tracking-wider uppercase truncate mb-1">Cpt: @captainName</p>
+                            <div class="bg-black/30 rounded-lg p-3 border border-slate-800/50 mt-3 backdrop-blur-sm">
+                                <div class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-1">TEAM RATING</div>
+                                <div class="font-heading text-3xl drop-shadow-[0_0_10px_@glowColor]" style="color:@medalColor;">@mmr</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- LEADERBOARD TABLE -->
+    <div class="bg-[#0f172a] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-800 bg-slate-900/50">
+                        <th class="py-4 px-6 text-slate-500 font-bold uppercase tracking-wider text-xs w-24 text-center">Rank</th>
+                        <th class="py-4 px-6 text-slate-500 font-bold uppercase tracking-wider text-xs">Team</th>
+                        <th class="py-4 px-6 text-slate-500 font-bold uppercase tracking-wider text-xs text-right w-32">MMR</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/50">
+                @{ int rank = 1; }
+                @foreach (var t in Model)
+                {
+                    var isTop3 = rank <= 3;
+                    var rankColor = rank switch {
+                        1 => "text-amber-400 bg-amber-400/10 border-amber-400/20",
+                        2 => "text-slate-300 bg-slate-400/10 border-slate-400/20",
+                        3 => "text-orange-500 bg-orange-500/10 border-orange-500/20",
+                        _ => "text-slate-500 bg-slate-800/50 border-slate-700/50"
+                    };
+                    var captainName = t.Captain?.DisplayName ?? "Unknown";
+                    var mmr = t.Captain?.PlayerProfile?.MMR ?? 0;
+
+                    <tr class="hover:bg-slate-800/30 transition-colors group">
+                        <td class="py-4 px-6 text-center">
+                            <div class="inline-flex items-center justify-center w-8 h-8 rounded border @rankColor font-heading text-sm shadow-inner group-hover:scale-110 transition-transform">
+                                @(rank++)
+                            </div>
+                        </td>
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-4">
+                                <!-- Team Avatar Container -->
+                                <div class="relative w-12 h-12">
+                                    <div class="w-12 h-12 rounded-lg bg-slate-800 flex items-center justify-center overflow-hidden border-2 border-slate-700 shadow-md">
+                                        @{
+                                            var teamAvatars = new[] { "Rengar", "KhaZix", "Hecarim", "Warwick", "Volibear", "Renekton", "AurelionSol", "Shyvana", "Ornn" };
+                                            var fallbackAvatar = $"https://ddragon.leagueoflegends.com/cdn/14.5.1/img/champion/{teamAvatars[Math.Abs(t.Id.GetHashCode()) % teamAvatars.Length]}.png";
+                                            var actualAvatar = string.IsNullOrEmpty(t.AvatarUrl) || t.AvatarUrl.EndsWith(".svg") ? fallbackAvatar : t.AvatarUrl;
+                                        }
+                                        <img src="@actualAvatar" class="w-full h-full object-cover">
+                                    </div>
+                                    <!-- Captain Avatar Overlap -->
+                                    <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border border-slate-900 bg-slate-800 shadow overflow-hidden flex items-center justify-center p-[1px]" title="Captain: @captainName">
+                                        @{
+                                            var tableChamps = new[] { "Akali", "Kaisa", "Ezreal", "Lux", "MasterYi", "MissFortune", "Garen", "Darius", "Ashe", "Sylas", "Yone" };
+                                            var tableChamp = tableChamps[Math.Abs(captainName.GetHashCode()) % tableChamps.Length];
+                                        }
+                                        <img src="https://ddragon.leagueoflegends.com/cdn/14.5.1/img/champion/@(tableChamp).png" class="w-full h-full object-cover rounded-full">
+                                    </div>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-white font-semibold group-hover:text-cc-secondary transition-colors">@t.Name</span>
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Cpt: @captainName</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span class="font-heading text-lg text-cc-secondary group-hover:drop-shadow-[0_0_8px_rgba(20,184,166,0.3)] transition-all">@mmr</span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

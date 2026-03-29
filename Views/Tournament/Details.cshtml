@@ -1,0 +1,357 @@
+@model Tournament
+@inject UserManager<ApplicationUser> UserManager
+@inject Clashcore.Services.ITeamService TeamService
+@{
+    ViewData["Title"] = Model.Name;
+    var stats = (Clashcore.Services.RegistrationStats)ViewBag.Stats;
+    var captainTeam = ViewBag.CaptainTeam as Team;
+    var existingReg = ViewBag.ExistingRegistration as TournamentRegistration;
+    var isCaptain = User.IsInRole("Captain");
+    var isOrganizerOrAdmin = User.IsInRole("Admin") || User.IsInRole("Organizer");
+    var approvedRegs = Model.Registrations.Where(r => r.Status == RegistrationStatus.Approved).OrderBy(r => r.RegisteredAt).ToList();
+    var pendingRegs = Model.Registrations.Where(r => r.Status == RegistrationStatus.Pending).OrderBy(r => r.RegisteredAt).ToList();
+    var rejectedRegs = Model.Registrations.Where(r => r.Status == RegistrationStatus.Rejected).OrderBy(r => r.RegisteredAt).ToList();
+    var progressPercent = stats.MaxTeams > 0 ? (int)((double)stats.ApprovedCount / stats.MaxTeams * 100) : 0;
+    var canRegister = isCaptain && captainTeam != null && existingReg == null
+        && Model.Status == TournamentStatus.OpenForRegistration
+        && !Model.IsLocked && !stats.IsFull;
+}
+
+<!-- TOURNAMENT HEADER -->
+<div class="relative bg-[#0b101a] rounded-2xl border border-slate-800 overflow-hidden mb-8 shadow-2xl">
+    <!-- Banner Area -->
+    <div class="h-24 md:h-32 bg-gradient-to-r from-[#0f172a] via-slate-800 to-cc-primary/20 relative">
+        <div class="absolute inset-0 bg-[url('/images/grid.svg')] bg-center opacity-20 pointer-events-none"></div>
+    </div>
+    
+    <div class="px-6 md:px-10 pb-8 relative">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 -mt-12 md:-mt-16">
+            <div class="flex-1 flex flex-col md:flex-row gap-6 md:items-end">
+                <div class="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-4 border-[#0b101a] bg-slate-800 flex items-center justify-center overflow-hidden shadow-xl z-10 relative">
+                    <svg class="w-12 h-12 text-cc-primary drop-shadow-[0_0_10px_rgba(255,85,0,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                </div>
+                
+                <div class="flex-1 pb-1">
+                    <div class="flex flex-wrap items-center gap-3 mb-2">
+                        <h1 class="font-heading text-4xl md:text-5xl text-white drop-shadow-md">@Model.Name</h1>
+                        @{
+                            var (bc, bt) = Model.Status switch {
+                                TournamentStatus.Draft => ("bg-slate-500/10 text-slate-400 border border-slate-500/20", "Draft"),
+                                TournamentStatus.OpenForRegistration => ("bg-green-500/10 text-green-400 border border-green-500/20", "Open"),
+                                TournamentStatus.BracketGenerated => ("bg-blue-500/10 text-blue-400 border border-blue-500/20", "Bracket Ready"),
+                                TournamentStatus.InProgress => ("bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-[0_0_10px_rgba(249,115,22,0.2)]", "Live"),
+                                TournamentStatus.Completed => ("bg-purple-500/10 text-purple-400 border border-purple-500/20", "Completed"),
+                                _ => ("bg-slate-500/10 text-slate-400 border border-slate-500/20", "?")
+                            };
+                        }
+                        <span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full @bc tracking-wider uppercase">
+                            @if(Model.Status == TournamentStatus.InProgress) { <span class="w-1.5 h-1.5 rounded-full bg-orange-400 mr-2 animate-pulse"></span> }
+                            @bt
+                        </span>
+                        
+                        @if (Model.IsLocked)
+                        {
+                            <span class="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded-full bg-red-500/10 text-red-400 border border-red-500/20 tracking-wider uppercase">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                Locked
+                            </span>
+                        }
+                    </div>
+                    
+                    <p class="text-slate-400 text-sm mb-3 max-w-3xl leading-relaxed">@(string.IsNullOrEmpty(Model.Description) ? "Amateur division tournament. Assemble your squad." : Model.Description)</p>
+                    
+                    <div class="flex flex-wrap gap-4 text-xs text-slate-500 font-semibold tracking-wide uppercase">
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            Organizer: <span class="text-slate-300">@Model.CreatedBy.DisplayName</span>
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            Created: <span class="text-slate-300">@Model.CreatedAt.ToString("MMM dd, yyyy")</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAPACITY METER -->
+            <div class="w-full md:w-64 bg-slate-800/50 rounded-xl p-5 border border-slate-700/50 mt-6 md:mt-0">
+                <div class="flex items-end justify-between mb-2">
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider">Capacity</div>
+                    <div class="font-heading text-2xl text-white">@stats.ApprovedCount<span class="text-slate-500 text-lg">/@stats.MaxTeams</span></div>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden bg-slate-900 border border-slate-700 shadow-inner mb-3">
+                    <div class="h-full transition-all duration-1000 @(stats.IsFull ? "bg-red-500" : "bg-cc-primary")" style="width:@(progressPercent)%;"></div>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                    @if (stats.PendingCount > 0)
+                    {
+                        <span class="text-orange-400 font-bold bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">@stats.PendingCount PENDING</span>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                    
+                    @if (stats.IsFull)
+                    {
+                        <span class="text-red-400 font-bold uppercase tracking-wider">Full</span>
+                    }
+                    else
+                    {
+                        <span class="text-cc-primary font-bold uppercase tracking-wider">@(stats.MaxTeams - stats.ApprovedCount) Open</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ADMIN / ORGANIZER ACTIONS -->
+@if (User.IsInRole("Admin"))
+{
+    <div class="flex flex-wrap gap-3 mb-6">
+        @if (Model.Status == TournamentStatus.Draft)
+        {
+            <form asp-action="OpenRegistration" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="cc-btn-secondary cursor-pointer">
+                    <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                    Open Registration
+                </button>
+            </form>
+        }
+        @if (Model.Status == TournamentStatus.OpenForRegistration && !Model.IsLocked)
+        {
+            if (stats.ApprovedCount >= 2)
+            {
+                <form asp-action="GenerateBracket" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="cc-btn-primary cursor-pointer"
+                            onclick="return confirm('Generate bracket with @stats.ApprovedCount teams? This will LOCK the tournament.')">
+                        <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        Generate Bracket (@stats.ApprovedCount teams)
+                    </button>
+                </form>
+            }
+            else
+            {
+                <span class="text-cc-muted text-sm flex items-center gap-1.5 px-3 py-2" style="background:var(--cc-bg-elevated); border-radius:2px;">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Need at least 2 approved teams to generate bracket
+                </span>
+            }
+        }
+        @if (Model.Matches.Any())
+        {
+            <a asp-action="Bracket" asp-route-id="@Model.Id" class="cc-btn-outline cursor-pointer">
+                <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/></svg>
+                View Bracket
+            </a>
+        }
+    </div>
+}
+else if (Model.Matches.Any())
+{
+    <div class="mb-6">
+        <a asp-action="Bracket" asp-route-id="@Model.Id" class="cc-btn-outline cursor-pointer">
+            <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/></svg>
+            View Bracket
+        </a>
+    </div>
+}
+
+<!-- CAPTAIN REGISTRATION SECTION -->
+@if (isCaptain && captainTeam != null && Model.Status == TournamentStatus.OpenForRegistration)
+{
+    <section class="mb-6">
+        <div class="cc-card p-5" style="cursor:default; border-left:3px solid var(--cc-primary);">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <svg class="w-5 h-5 text-cc-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span class="font-heading text-cc-text">Your Team: [@captainTeam.Tag] @captainTeam.Name</span>
+                        <span class="text-cc-muted text-sm">(@captainTeam.Members.Count members)</span>
+                    </div>
+
+                    @if (existingReg != null)
+                    {
+                        var (regColor, regLabel, regIcon) = existingReg.Status switch {
+                            RegistrationStatus.Pending => ("var(--cc-warning)", "Pending Approval", "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"),
+                            RegistrationStatus.Approved => ("var(--cc-secondary)", "Approved", "M5 13l4 4L19 7"),
+                            RegistrationStatus.Rejected => ("var(--cc-danger)", "Rejected", "M6 18L18 6M6 6l12 12"),
+                            _ => ("var(--cc-text-muted)", "Unknown", "")
+                        };
+                        <div class="flex items-center gap-2 mt-1">
+                            <svg class="w-4 h-4" style="color:@regColor;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="@regIcon"/></svg>
+                            <span class="text-sm font-semibold" style="color:@regColor;">Registration: @regLabel</span>
+                        </div>
+                    }
+                    else if (stats.IsFull)
+                    {
+                        <p class="text-cc-danger text-sm mt-1">Tournament is full. No more registrations accepted.</p>
+                    }
+                    else if (Model.IsLocked)
+                    {
+                        <p class="text-cc-warning text-sm mt-1">Tournament is locked. Registration is closed.</p>
+                    }
+                </div>
+
+                @if (canRegister)
+                {
+                    if (captainTeam.Members.Count != 5)
+                    {
+                        <div class="cc-btn-outline cursor-not-allowed opacity-50" title="Teams must have exactly 5 members">
+                            <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            Need 5 Members to Register
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="RegisterTeam" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="cc-btn-primary cursor-pointer"
+                                    onclick="return confirm('Register [@captainTeam.Tag] @captainTeam.Name for this tournament?')">
+                                <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                Register My Team
+                            </button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- PENDING REGISTRATIONS (Organizer/Admin panel) -->
+@if (isOrganizerOrAdmin && pendingRegs.Any() && !Model.IsLocked)
+{
+    <section class="mb-6">
+        <div class="flex items-center gap-2 mb-4">
+            <svg class="w-5 h-5 text-cc-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <h2 class="font-heading text-xl text-cc-text">Pending Registrations</h2>
+            <span class="badge text-xs" style="background:var(--cc-warning);color:#000;border:none;border-radius:2px;">@pendingRegs.Count</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @foreach (var reg in pendingRegs)
+            {
+                <div class="cc-card p-4 flex items-center justify-between" style="cursor:default; border-color:var(--cc-border);">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <a asp-controller="Team" asp-action="Details" asp-route-id="@reg.TeamId" class="font-heading text-cc-primary hover:underline cursor-pointer">
+                                [@reg.Team.Tag] @reg.Team.Name
+                            </a>
+                        </div>
+                        <div class="flex flex-wrap gap-3 text-xs text-cc-muted">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                Captain: @reg.Team.Captain.DisplayName
+                            </span>
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                @reg.Team.Members.Count members
+                            </span>
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                @reg.RegisteredAt.ToString("MMM dd, HH:mm")
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 ml-4">
+                        @if (!stats.IsFull)
+                        {
+                            <form asp-action="ApproveRegistration" asp-route-id="@reg.Id" asp-route-tournamentId="@Model.Id" method="post">
+                                <button class="cc-btn-approve cursor-pointer" title="Approve">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            </form>
+                        }
+                        <form asp-action="RejectRegistration" asp-route-id="@reg.Id" asp-route-tournamentId="@Model.Id" method="post">
+                            <button class="cc-btn-reject cursor-pointer" title="Reject"
+                                    onclick="return confirm('Reject this team registration?')">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- APPROVED TEAMS -->
+<section class="mb-6">
+    <div class="flex items-center gap-2 mb-4">
+        <svg class="w-5 h-5 text-cc-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <h2 class="font-heading text-xl text-cc-text">Approved Teams</h2>
+        @if (approvedRegs.Any())
+        {
+            <span class="badge text-xs" style="background:var(--cc-secondary);color:#000;border:none;border-radius:2px;">@approvedRegs.Count</span>
+        }
+    </div>
+    @if (!approvedRegs.Any())
+    {
+        <div class="cc-card p-8 text-center" style="cursor:default; border-color:var(--cc-border);">
+            <svg class="w-10 h-10 text-cc-muted mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <p class="text-cc-muted">No approved teams yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto">
+            <table class="cc-table">
+                <thead>
+                    <tr>
+                        <th style="width:1%;">#</th>
+                        <th>Team</th>
+                        <th>Captain</th>
+                        <th>Members</th>
+                        <th>Registered</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @{ var idx = 1; }
+                @foreach (var reg in approvedRegs)
+                {
+                    <tr>
+                        <td class="text-cc-muted">@idx</td>
+                        <td>
+                            <a asp-controller="Team" asp-action="Details" asp-route-id="@reg.TeamId" class="text-cc-primary hover:underline cursor-pointer font-semibold">
+                                [@reg.Team.Tag] @reg.Team.Name
+                            </a>
+                        </td>
+                        <td class="text-cc-text">@reg.Team.Captain.DisplayName</td>
+                        <td>
+                            <span class="badge badge-sm" style="background:var(--cc-bg-elevated);color:var(--cc-text);border:1px solid var(--cc-border);border-radius:2px;">
+                                @reg.Team.Members.Count / 5
+                            </span>
+                        </td>
+                        <td class="text-cc-muted text-sm">@reg.RegisteredAt.ToString("MMM dd, HH:mm")</td>
+                    </tr>
+                    idx++;
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<!-- REJECTED REGISTRATIONS (collapsed, muted) -->
+@if (rejectedRegs.Any() && isOrganizerOrAdmin)
+{
+    <section class="mb-6">
+        <details>
+            <summary class="flex items-center gap-2 mb-3 cursor-pointer text-cc-muted hover:text-cc-text transition-colors duration-200">
+                <svg class="w-4 h-4 text-cc-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <span class="font-heading text-sm uppercase tracking-wider">Rejected Registrations (@rejectedRegs.Count)</span>
+            </summary>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                @foreach (var reg in rejectedRegs)
+                {
+                    <div class="cc-card p-3 opacity-60" style="cursor:default; border-color:var(--cc-border);">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-cc-danger flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                            <span class="text-sm text-cc-muted">[@reg.Team.Tag] @reg.Team.Name</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </details>
+    </section>
+}

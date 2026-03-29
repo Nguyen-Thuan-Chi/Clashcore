@@ -1,0 +1,111 @@
+@model List<Team>
+@{ ViewData["Title"] = "Teams"; }
+
+<div class="flex items-center justify-between mb-6">
+    <h1 class="font-heading text-3xl text-cc-text">
+        <svg class="w-8 h-8 text-cc-secondary inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        TEAMS
+    </h1>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        if (ViewBag.HasTeam != null && ViewBag.HasTeam)
+        {
+            <a asp-action="Details" asp-route-id="@ViewBag.UserTeamId" class="cc-btn-outline cursor-pointer">
+                View My Team
+            </a>
+        }
+        else
+        {
+            <a asp-action="Create" class="cc-btn-primary cursor-pointer">
+                <svg class="w-4 h-4 mr-1 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Create Team
+            </a>
+        }
+    }
+</div>
+
+@if (Model.Any())
+{
+    <!-- Search Bar -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+        <div class="relative flex-1">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-cc-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="ccSearchInput" placeholder="Search teams..."
+                   class="w-full pl-10 pr-4 py-2.5 text-sm rounded"
+                   style="background:var(--cc-bg-elevated); border:1px solid var(--cc-border); color:var(--cc-text); outline:none;"
+                   onfocus="this.style.borderColor='var(--cc-primary)'" onblur="this.style.borderColor='var(--cc-border)'" />
+        </div>
+    </div>
+
+    <!-- Team Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        @foreach (var team in Model)
+        {
+            <a asp-action="Details" asp-route-id="@team.Id"
+               class="block bg-[#0f172a] rounded-xl border border-slate-800 hover:border-cc-primary/50 hover:bg-[#131c31] transition-all duration-300 shadow-lg hover:shadow-[0_4px_20px_rgba(255,85,0,0.15)] group overflow-hidden"
+               data-searchable data-name="@team.Name @team.Tag" data-status="all">
+               
+                <!-- Banner Strip -->
+                <div class="h-2 w-full bg-gradient-to-r from-cc-primary to-orange-600 opacity-80 group-hover:opacity-100 transition-opacity relative z-20"></div>
+                
+                <div class="p-6 relative z-10">
+                    <div class="flex items-center gap-4 mb-5">
+                        @{
+                            // Use fierce/beast champions as random team avatars if none exists
+                            var teamAvatars = new[] { "Rengar", "KhaZix", "Hecarim", "Warwick", "Volibear", "Renekton", "AurelionSol", "Shyvana", "Ornn" };
+                            var fallbackAvatar = $"https://ddragon.leagueoflegends.com/cdn/14.5.1/img/champion/{teamAvatars[Math.Abs(team.Id.GetHashCode()) % teamAvatars.Length]}.png";
+                            var actualAvatar = string.IsNullOrEmpty(team.AvatarUrl) ? fallbackAvatar : team.AvatarUrl;
+                        }
+                        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-700 group-hover:border-cc-primary/80 transition-colors shadow-inner flex-shrink-0 bg-[#0b101a] p-0.5">
+                            <img src="@actualAvatar" alt="@team.Name Avatar" class="w-full h-full object-cover rounded-lg drop-shadow-md" />
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-heading text-xl text-white truncate group-hover:text-cc-primary transition-colors">@team.Name</h3>
+                            <div class="inline-flex items-center px-2 py-0.5 mt-1 rounded bg-slate-800 border border-slate-700 text-cc-primary text-[10px] font-bold tracking-widest uppercase">
+                                TAG: @team.Tag
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between text-sm py-3 border-t border-slate-800/80">
+                        <div class="flex items-center gap-2 text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                            <span class="truncate max-w-[120px]">@team.Captain.DisplayName</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 border border-slate-700 group-hover:bg-slate-700 transition-colors">
+                            <svg class="w-3.5 h-3.5 text-cc-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                            <span class="text-white font-bold text-xs">@team.Members.Count/5</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+}
+else
+{
+    <!-- Premium Empty State -->
+    <div class="flex items-center justify-center py-20">
+        <div class="cc-card p-10 text-center max-w-md" style="cursor:default; border-color:var(--cc-border); box-shadow:0 0 40px rgba(0,212,170,0.05);">
+            <div class="w-20 h-20 mx-auto mb-6 flex items-center justify-center rounded-full" style="background:rgba(0,212,170,0.1);">
+                <svg class="w-10 h-10" style="color:var(--cc-secondary);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <h2 class="font-heading text-xl text-cc-text mb-2">No Teams Yet</h2>
+            <p class="text-cc-muted text-sm mb-6">Create your first team to start competing in tournaments and climb the leaderboard.</p>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-action="Create" class="cc-btn-primary cursor-pointer">
+                    <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Create Team
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="cc-btn-primary cursor-pointer">
+                    <svg class="w-4 h-4 mr-1.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    Sign Up to Create a Team
+                </a>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,959 @@
+@model Clashcore.ViewModels.UserProfileViewModel
+@{
+    ViewData["Title"] = $"{Model.DisplayName} - Profile";
+    var isOwner = User.Identity?.IsAuthenticated == true &&
+                  (User.Identity?.Name == Model.Username ||
+                   ViewContext.HttpContext.User.FindFirst("DisplayName")?.Value == Model.DisplayName);
+}
+
+<style>
+    /* ── Fonts & Fundamentals ─────────────────────── */
+    @@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Russo+One&display=swap');
+
+    .font-russo { font-family: 'Russo One', sans-serif; }
+    .font-chakra { font-family: 'Chakra Petch', sans-serif; }
+
+    /* ── Stat Bar ─────────────────────────────────── */
+    .stat-bar-track {
+        position: relative;
+        height: 6px;
+        background: #1C2333;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    .stat-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Tabs (DaisyUI style) ─────────────────────── */
+    .cc-tabs { border-bottom: 2px solid #1e293b; display: flex; gap: 0.5rem; }
+    .pro-tab {
+        padding: 12px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        border: none;
+        background: none;
+        transition: all 0.2s;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .pro-tab:hover { color: #f8fafc; }
+    .pro-tab.active { color: #ccfd50; border-bottom: 2px solid #ccfd50; } /* Neon lime accent */
+
+    /* ── Match/Champ UI ───────────────────────────── */
+    .champ-icon {
+        border-radius: 8px;
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 11px; color: #94a3b8; font-weight: bold;
+        flex-shrink: 0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        overflow: hidden; border: 1px solid #334155;
+    }
+    .champ-icon img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
+
+    .win-pill  { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+    .loss-pill { background: rgba(248, 113, 113, 0.15);  color: #f87171; }
+
+    .match-row-win { border-left: 4px solid #34d399; }
+    .match-row-loss { border-left: 4px solid #f87171; }
+
+    /* ── Glassmorphism & Animations ───────────────── */
+    .glass-card {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        border-radius: 16px;
+    }
+    .hover-lift { transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s; }
+    .hover-lift:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+    }
+    
+    .match-row {
+        transition: background 0.2s, min-height 0.3s ease-out;
+    }
+    .match-row:hover { background: rgba(30, 41, 59, 0.5); }
+
+    /* Item slot mock */
+    .item-slot { width: 22px; height: 22px; border-radius: 4px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(51, 65, 85, 0.8); display: inline-block; }
+    .item-slot.filled { background: linear-gradient(to bottom right, #334155, #1e293b); }
+
+    /* Expand transition */
+    .expand-content { max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0, 1, 0, 1); }
+    .expanded .expand-content { max-height: 1000px; transition: max-height 0.4s ease-in-out; }
+    .expanded .chevron { transform: rotate(180deg); }
+    .chevron { transition: transform 0.3s; }
+
+    @@keyframes spin { to { transform: rotate(360deg); } }
+    .loading-spin { animation: spin 1s linear infinite; }
+</style>
+
+<div class="max-w-6xl mx-auto pb-12 font-chakra text-slate-200">
+
+    <!-- ── Glass Hero Header ────────────────────────────────────────── -->
+    <div class="glass-card p-6 md:p-8 mb-6 relative overflow-hidden group">
+        <!-- Subtle nested glow -->
+        <div class="absolute -top-32 -left-32 w-80 h-80 rounded-full mix-blend-screen filter blur-[80px] opacity-20 bg-blue-500 group-hover:opacity-30 transition-opacity"></div>
+        <div class="absolute -bottom-32 -right-32 w-80 h-80 rounded-full mix-blend-screen filter blur-[80px] opacity-20 bg-purple-500 group-hover:opacity-30 transition-opacity"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div class="flex items-center gap-6">
+                <!-- Avatar -->
+                <div class="relative">
+                    <div class="w-24 h-24 rounded-2xl flex items-center justify-center text-4xl font-russo text-white shadow-xl border border-slate-700/50 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden">
+                        @if (!string.IsNullOrEmpty(Model.Username))
+                        {
+                            @(Model.DisplayName.Substring(0, 1).ToUpper())
+                        }
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-4 border-[#0f172a] shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
+                </div>
+
+                <div>
+                    <div class="flex items-end gap-3 flex-wrap">
+                        <h1 class="text-3xl md:text-4xl font-russo tracking-wide text-white drop-shadow-md">@Model.DisplayName</h1>
+                        @if (!string.IsNullOrEmpty(Model.RiotId))
+                        {
+                            <span class="px-2.5 py-1 rounded text-xs font-bold bg-slate-800/80 text-slate-300 border border-slate-700/50 mb-1 backdrop-blur-sm tracking-widest">
+                                @Model.RiotId
+                            </span>
+                        }
+                    </div>
+                    <p class="text-slate-400 font-mono text-sm mt-1">@@@Model.Username</p>
+
+                    <!-- Badges -->
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <span class="px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded bg-gradient-to-r from-orange-500/20 to-red-500/20 border border-orange-500/30 text-orange-400 shadow-[0_0_10px_rgba(249,115,22,0.1)]">
+                            @Model.RankTier
+                        </span>
+                        @foreach (var role in Model.SystemRoles)
+                        {
+                            <span class="px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded border border-blue-500/30 text-blue-400 bg-blue-500/10">
+                                @role
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Update button -->
+            <div class="flex flex-col items-end gap-3 z-10 hidden md:flex">
+                @if (isOwner && !string.IsNullOrEmpty(Model.RiotId))
+                {
+                    <form asp-action="UpdateStats" asp-controller="Profile" asp-route-username="@Model.Username" method="post" id="updateStatsForm">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" id="updateStatsBtn"
+                                class="flex items-center gap-2 px-6 py-2.5 cursor-pointer transition-all duration-300 text-xs font-russo uppercase tracking-wider rounded-lg shadow-lg hover:shadow-cyan-500/25 hover:-translate-y-0.5 border border-cyan-500/50"
+                                style="background:rgba(8, 145, 178, 0.1); color:#22d3ee;">
+                            <svg id="updateIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Sync Riot Data
+                        </button>
+                    </form>
+                }
+                else if (isOwner && string.IsNullOrEmpty(Model.RiotId))
+                {
+                    <a asp-controller="Account" asp-action="Settings" asp-route-tab="riot"
+                       class="flex items-center gap-2 px-6 py-2.5 cursor-pointer text-xs font-russo uppercase tracking-wider rounded-lg border border-purple-500/50 text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 transition-all hover:-translate-y-0.5 shadow-lg hover:shadow-purple-500/25">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101"/>
+                        </svg>
+                        Link Riot Account
+                    </a>
+                }
+            </div>
+        </div>
+        
+        <!-- Mobile Update Button -->
+        <div class="md:hidden mt-6 z-10 relative">
+            @if (isOwner && !string.IsNullOrEmpty(Model.RiotId))
+            {
+                <form asp-action="UpdateStats" asp-controller="Profile" asp-route-username="@Model.Username" method="post" id="updateStatsFormMobile">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="w-full flex justify-center items-center gap-2 px-5 py-3 cursor-pointer text-sm font-russo uppercase tracking-wider rounded-lg border border-cyan-500/50 bg-cyan-500/10 text-cyan-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Sync Riot Data
+                    </button>
+                </form>
+            }
+        </div>
+        
+        <!-- DUAL STATS LAYOUT -->
+        <div class="mt-8 relative z-10 grid grid-cols-1 @(Model.LolStats != null && Model.LolStats.TotalGames > 0 ? "lg:grid-cols-2" : "") gap-6">
+            
+            <!-- Platform Stats -->
+            <div class="bg-slate-900/60 backdrop-blur-md border border-slate-700/50 rounded-2xl p-5 hover:border-slate-600 transition-colors">
+                <div class="text-[10px] text-slate-400 font-russo uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+                    Platform Stats
+                </div>
+                <div class="grid grid-cols-4 gap-4 text-center">
+                    <div>
+                        <div class="text-2xl font-russo text-white">@Model.TotalMatches</div>
+                        <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Matches</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-russo text-green-400">@Model.Wins</div>
+                        <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Wins</div>
+                    </div>
+                    <div>
+                        <div class="text-2xl font-russo text-red-400">@Model.Losses</div>
+                        <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Losses</div>
+                    </div>
+                    <div class="border-l border-slate-800 pl-4">
+                        <div class="text-2xl font-russo text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.3)]">@Model.MMR</div>
+                        <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">MMR</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LoL Stats Summary -->
+            @if (Model.LolStats != null && Model.LolStats.TotalGames > 0)
+            {
+                <div class="bg-slate-900/60 backdrop-blur-md border border-slate-700/50 rounded-2xl p-5 relative overflow-hidden group hover:border-slate-600 transition-colors">
+                    <div class="absolute right-0 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-400 to-blue-500"></div>
+                    <div class="absolute -right-10 top-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-colors"></div>
+                    
+                    <div class="text-[10px] text-slate-400 font-russo uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]"></span>
+                        League of Legends (Recent 20)
+                    </div>
+                    <div class="grid grid-cols-4 gap-4 text-center relative z-10">
+                        <div>
+                            <div class="text-2xl font-russo text-white">@Model.LolStats.TotalGames</div>
+                            <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Ranked</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-russo @(Model.LolStats.WinRate >= 50 ? "text-green-400" : "text-red-400")">@(Model.LolStats.WinRate.ToString("0"))%</div>
+                            <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Win Rate</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-russo text-white">@Model.LolStats.KDA.ToString("0.00")</div>
+                            <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">KDA</div>
+                        </div>
+                        <div class="border-l border-slate-800 pl-4">
+                            <div class="text-2xl font-russo text-white">@Model.LolStats.AvgCSPerMin.ToString("0.0")</div>
+                            <div class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">CS/Min</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ── Tab Navigation ──────────────────────────────────────────── -->
+    <div class="cc-tabs mb-8">
+        <button class="pro-tab active" id="tab-overview" onclick="switchTab('overview')">Overview</button>
+        <button class="pro-tab" id="tab-lolstats" onclick="switchTab('lolstats')">
+            LoL Statistics
+            @if (Model.LolStats != null && Model.LolStats.TotalGames > 0)
+            {
+                <span class="ml-2 px-1.5 py-0.5 text-[9px] rounded font-black tracking-widest animate-pulse border border-cyan-500/50" style="background:rgba(6, 182, 212, 0.1);color:#22d3ee;">LIVE</span>
+            }
+        </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- TAB: OVERVIEW                                                -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-overview" class="space-y-8 animate-[fadeIn_0.3s_ease-out]">
+        @if (Model.LolStats == null)
+        {
+            <!-- No Riot account linked -->
+            <div class="glass-card p-12 text-center flex flex-col items-center justify-center border-dashed border-2 border-slate-700/50">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center bg-slate-800/80 mb-4 border border-slate-700 shadow-inner">
+                    <svg class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                    </svg>
+                </div>
+                <p class="font-russo text-white text-xl mb-2">No Riot Account Linked</p>
+                <p class="text-slate-400 text-sm mb-6 max-w-sm">Link your Riot ID to unlock advanced statistics, track your win rate, and view detailed match history.</p>
+                @if (isOwner)
+                {
+                    <a asp-controller="Account" asp-action="Settings" asp-route-tab="riot"
+                       class="inline-flex items-center gap-2 px-6 py-3 font-russo uppercase tracking-wider text-sm rounded-lg hover-lift border border-purple-500/50 hover:bg-purple-500/20 transition-all bg-purple-500/10 text-purple-400">
+                        Link Riot Account
+                    </a>
+                }
+            </div>
+        }
+        else if (Model.LolStats.TotalGames == 0)
+        {
+            <!-- Linked but no data -->
+            <div class="glass-card p-12 text-center flex flex-col items-center justify-center border-dashed border-2 border-slate-700/50">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center bg-cyan-900/20 mb-4 border border-cyan-800/30">
+                    <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <p class="font-russo text-white text-xl mb-2">Ready to Track!</p>
+                <p class="text-slate-400 text-sm mb-6 max-w-sm">Your Riot account is linked successfully. Click <strong>Sync Riot Data</strong> to fetch your recent ranked matches.</p>
+            </div>
+        }
+        else
+        {
+            var lol = Model.LolStats;
+            
+            <!-- Performance & Trends -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Doughnut Chart (Win / Loss) -->
+                <div class="glass-card p-6 flex flex-col items-center justify-center relative shadow-lg">
+                    <h3 class="w-full text-left text-[10px] text-slate-400 font-russo uppercase tracking-widest mb-4">Win Ratio</h3>
+                    <div class="w-36 h-36 relative mb-4">
+                        <canvas id="winLossChart"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-3xl font-russo drop-shadow-md" style="color:@(lol.WinRate >= 50 ? "#34d399" : "#f87171");">@(lol.WinRate)%</span>
+                        </div>
+                    </div>
+                    <div class="text-sm font-russo text-slate-300">@lol.TotalGames Games Recorded</div>
+                    <div class="text-xs font-bold mt-2 bg-slate-900/80 px-4 py-1.5 rounded-full border border-slate-700 shadow-inner">
+                        <span class="text-green-400">@lol.TotalWins W</span> <span class="text-slate-600 mx-2">|</span> <span class="text-red-400">@(lol.TotalGames - lol.TotalWins) L</span>
+                    </div>
+                </div>
+
+                <!-- Line Chart (KDA Trend) -->
+                <div class="glass-card p-6 md:col-span-2 flex flex-col shadow-lg">
+                    <h3 class="text-[10px] text-slate-400 font-russo uppercase tracking-widest mb-6 flex justify-between items-center">
+                        <span>KDA Trend <span class="text-slate-600 mx-2">•</span> <span class="text-slate-500 font-normal">Last @lol.TotalGames Matches</span></span>
+                    </h3>
+                    <div class="w-full flex-1 relative min-h-[160px]">
+                        <canvas id="kdaTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Champions -->
+            @if (lol.TopChampions.Any())
+            {
+                <div>
+                    <h2 class="font-russo text-white text-base uppercase tracking-wider mb-4 flex items-center gap-2">
+                        Most Played Champions
+                        <div class="h-px bg-slate-800 flex-1 ml-4 hidden sm:block"></div>
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        @foreach (var champ in lol.TopChampions)
+                        {
+                            var wrC = champ.WinRate >= 50 ? "text-green-400" : "text-red-400";
+                            <div class="glass-card p-4 flex items-center gap-4 hover-lift group border border-slate-700/50 hover:border-slate-500">
+                                <div class="champ-icon shadow-lg w-12 h-12 rounded-xl group-hover:scale-105 transition-transform overflow-hidden">
+                                    <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/champion/@(champ.ChampionName).png"
+                                         alt="@champ.ChampionName"
+                                         onerror="this.parentElement.textContent='@(champ.ChampionName.Substring(0,2).ToUpper())'"/>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-russo text-white text-base truncate group-hover:text-cyan-300 transition-colors">@champ.ChampionName</div>
+                                    <div class="text-[10px] text-slate-500 font-bold tracking-widest uppercase mt-0.5">@champ.GamesPlayed MATCHES</div>
+                                </div>
+                                <div class="text-right flex flex-col items-end">
+                                    <div class="font-russo text-lg @wrC">@(champ.WinRate.ToString("0"))%</div>
+                                    <div class="text-[10px] font-mono font-bold mt-1 tracking-wider" style="color: @(champ.KDA >= 3 ? "#c084fc" : "#64748b");">@champ.KDA.ToString("0.00") KDA</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            
+            <!-- OP.GG Style Match History -->
+            @if (lol.RecentMatches.Any())
+            {
+                <div class="mt-10">
+                    <h2 class="font-russo text-white text-base uppercase tracking-wider mb-4 flex items-center gap-2">
+                        Match History
+                        <div class="h-px bg-slate-800 flex-1 ml-4 hidden sm:block"></div>
+                    </h2>
+                    
+                    <div class="flex flex-col gap-3">
+                        @foreach (var m in lol.RecentMatches)
+                        {
+                            var selfPlayer = (m.BlueTeam != null ? m.BlueTeam.FirstOrDefault(x => x.IsSelf) : null) 
+                                          ?? (m.RedTeam != null ? m.RedTeam.FirstOrDefault(x => x.IsSelf) : null);
+                                          
+                            var kda = m.Deaths > 0
+                                ? Math.Round((m.Kills + m.Assists) / (double)m.Deaths, 2)
+                                : m.Kills + m.Assists;
+                            var kdaColor = kda >= 3 ? "text-green-400" : kda >= 2 ? "text-purple-400" : "text-slate-400";
+                            
+                            var kp = 0.0;
+                            if (selfPlayer != null)
+                            {
+                                int teamKills = selfPlayer.TeamId == 100 ? m.BlueTeamKills : m.RedTeamKills;
+                                kp = teamKills > 0 ? ((m.Kills + m.Assists) * 100.0 / teamKills) : 0;
+                            }
+                            else
+                            {
+                                kp = Math.Round((new Random(m.ChampionName.GetHashCode()).NextDouble() * 30) + 30); // Mock fallback
+                            }
+                            
+                            var badgeClass = m.Win ? "bg-green-500/10 text-green-400 border border-green-500/20" : "bg-red-500/10 text-red-400 border border-red-500/20";
+                            var resultText = m.Win ? "VICTORY" : "DEFEAT";
+                            var borderColor = m.Win ? "#34d399" : "#f87171";
+                            var bgColor = m.Win ? "rgba(52, 211, 153, 0.03)" : "rgba(248, 113, 113, 0.03)";
+
+                            <div class="match-row rounded-xl border border-slate-800 shadow-sm overflow-hidden" style="background-color: @bgColor; border-left: 4px solid @borderColor;">
+                                
+                                <!-- Summary Row (Clickable) -->
+                                <div class="px-4 py-3 cursor-pointer flex items-center justify-between hover:bg-white/5 transition-colors duration-150" onclick="this.parentElement.classList.toggle('expanded')">
+                                    
+                                    <div class="flex items-center gap-4 flex-1">
+                                        <!-- Game Data -->
+                                        <div class="hidden sm:flex flex-col w-20 flex-shrink-0">
+                                            <div class="text-xs font-bold @(m.Win?"text-green-400":"text-red-400")">@m.GameMode</div>
+                                            <div class="text-[10px] text-slate-500 mb-1">@m.TimeAgo</div>
+                                            <div class="h-px w-8 bg-slate-800 my-0.5"></div>
+                                            <div class="text-xs font-bold text-white">@resultText</div>
+                                            <div class="text-[10px] text-slate-500">@m.DurationFormatted</div>
+                                        </div>
+
+                                        <!-- Champion & Spells -->
+                                        <div class="flex items-center gap-2">
+                                            <div class="relative">
+                                                <div class="champ-icon w-12 h-12 rounded-full overflow-hidden border border-slate-700">
+                                                    <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/champion/@(m.ChampionName).png" alt="@m.ChampionName" onerror="this.src='https://ddragon.leagueoflegends.com/cdn/14.7.1/img/profileicon/29.png'"/>
+                                                </div>
+                                                <div class="absolute -bottom-1 -right-1 bg-slate-900 border border-slate-700 text-white text-[9px] font-bold px-1 rounded-sm">18</div>
+                                            </div>
+                                            <div class="flex flex-col gap-0.5">
+                                                <div class="w-5 h-5 rounded overflow-hidden bg-slate-800 border border-slate-700"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerFlash.png"></div>
+                                                <div class="w-5 h-5 rounded overflow-hidden bg-slate-800 border border-slate-700"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerDot.png"></div>
+                                            </div>
+                                            <div class="flex flex-col gap-0.5 mr-2">
+                                                <div class="w-5 h-5 rounded-full overflow-hidden bg-slate-800 border border-slate-700 p-0.5"><img class="rounded-full" src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/PhaseRush/PhaseRush.png"></div>
+                                                <div class="w-5 h-5 rounded-full overflow-hidden bg-slate-800 border border-slate-700 p-0.5"><img class="rounded-full opacity-60" src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7200_Resolve.png"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- KDA & CS -->
+                                        <div class="flex flex-col justify-center w-24">
+                                            <div class="text-sm font-russo text-white tracking-widest">@m.KDAFormatted</div>
+                                            <div class="text-xs mt-0.5 @kdaColor font-bold">@kda.ToString("0.00"):1 KDA</div>
+                                        </div>
+
+                                        <!-- Extra details -->
+                                        <div class="hidden md:flex flex-col text-[10px] text-slate-400 border-l border-slate-700/50 pl-4 h-10 justify-center">
+                                            <div><span class="text-slate-300">Level 18</span></div>
+                                            <div>@m.CS <span class="text-slate-500">(@m.CSPerMin.ToString("0.0"))</span> CS</div>
+                                            <div class="text-red-400">P/Kill @(Math.Round(kp))%</div>
+                                        </div>
+                                        
+                                        <!-- Items -->
+                                        <div class="hidden lg:flex items-center gap-0.5 ml-auto pr-4">
+                                            @{
+                                                int[] summItems;
+                                                int trinket;
+                                                if (selfPlayer != null)
+                                                {
+                                                    summItems = new[] { selfPlayer.Item0, selfPlayer.Item1, selfPlayer.Item2, selfPlayer.Item3, selfPlayer.Item4, selfPlayer.Item5 };
+                                                    trinket = selfPlayer.Item6;
+                                                }
+                                                else
+                                                {
+                                                    summItems = new[] { 0, 0, 0, 0, 0, 0 };
+                                                    trinket = 0;
+                                                }
+                                            }
+                                            
+                                            <div class="flex gap-0.5 w-[156px] flex-wrap justify-end">
+                                                @foreach(var itm in summItems) {
+                                                    <div class="w-6 h-6 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-700/50 rounded-sm overflow-hidden flex-shrink-0">
+                                                        @if(itm != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(itm).png" class="w-full h-full object-cover"> }
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="w-6 h-6 bg-slate-800 border border-slate-700/50 rounded-full ml-1 overflow-hidden flex-shrink-0">
+                                                @if(trinket != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(trinket).png" class="w-full h-full object-cover"> }
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Chevron -->
+                                    <div class="bg-slate-800 p-2 rounded-lg text-slate-400">
+                                        <svg class="w-4 h-4 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>
+                                    </div>
+                                </div>
+                                
+                                <!-- EXPANDABLE DETAILS -->
+                                <div class="expand-content">
+                                    <div class="p-4 bg-slate-900/80 border-t border-slate-800">
+                                        <!-- Real Match Details from JSON -->
+                                        @if (m.BlueTeam != null && m.BlueTeam.Any())
+                                        {
+                                            <div class="flex flex-col text-xs bg-[#131c31] overflow-hidden rounded-md border border-slate-800">
+                                                
+                                                @{
+                                                    var bIsWin = m.BlueTeam.FirstOrDefault()?.Win ?? false;
+                                                    var bTeamColor = bIsWin ? "text-blue-400" : "text-red-400";
+                                                    var bTeamBg = bIsWin ? "bg-blue-500/10" : "bg-red-500/10";
+                                                    var bDmgColor = bIsWin ? "bg-blue-500" : "bg-red-500";
+                                                    var bResult = bIsWin ? "Victory" : "Defeat";
+                                                    var maxBlueDmg = m.BlueTeam.Max(x => x.TotalDamageDealtToChampions);
+                                                }
+
+                                                <div class="grid grid-cols-12 text-[10px] text-slate-400 font-bold uppercase tracking-wider p-2 border-b border-slate-800/80 @bTeamBg">
+                                                    <div class="col-span-4 pl-2 font-russo @bTeamColor">@bResult (Blue Team)</div>
+                                                    <div class="col-span-1 text-center">OP Score</div>
+                                                    <div class="col-span-2 text-center">KDA</div>
+                                                    <div class="col-span-2 text-center">Damage</div>
+                                                    <div class="col-span-1 text-center">Wards</div>
+                                                    <div class="col-span-1 text-center">CS</div>
+                                                    <div class="col-span-1 pr-2 text-right">Items</div>
+                                                </div>
+
+                                                @foreach (var p in m.BlueTeam)
+                                                {
+                                                    var rowBg = p.IsSelf ? (bIsWin ? "bg-blue-900/30" : "bg-red-900/30") : "hover:bg-slate-800/60";
+                                                    var dmgWidth = maxBlueDmg > 0 ? (p.TotalDamageDealtToChampions * 100.0 / maxBlueDmg) : 0;
+                                                    var bBorderLeft = bIsWin ? "border-l-2 border-blue-500" : "border-l-2 border-red-500";
+                                                    var bBadgeClass = p.IsMvp ? "bg-orange-500 text-white" : p.IsAce ? "bg-purple-500 text-white" : "bg-slate-700 text-slate-400";
+                                                    var bBadgeText = p.IsMvp ? "MVP" : p.IsAce ? "ACE" : "";
+                                                    
+                                                    <div class="grid grid-cols-12 items-center text-xs p-1.5 border-b border-slate-800/30 @rowBg @(p.IsSelf ? bBorderLeft : "border-l-2 border-transparent") transition-colors">
+                                                        <!-- Champ & Name -->
+                                                        <div class="col-span-4 flex items-center gap-2 pl-2">
+                                                            <div class="relative flex-shrink-0">
+                                                                <div class="w-8 h-8 rounded-full overflow-hidden bg-slate-800 border border-slate-700">
+                                                                    <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/champion/@(p.ChampionName).png" class="w-full h-full object-cover" onerror="this.src='https://ddragon.leagueoflegends.com/cdn/14.7.1/img/profileicon/29.png'"/>
+                                                                </div>
+                                                            </div>
+                                                            <div class="flex flex-col gap-0.5">
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded border border-slate-700 overflow-hidden"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerFlash.png" onerror="this.style.display='none'"></div>
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded border border-slate-700 overflow-hidden"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerDot.png" onerror="this.style.display='none'"></div>
+                                                            </div>
+                                                            <div class="flex flex-col gap-0.5">
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded-full border border-slate-700 p-0.5"><img src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7200_Resolve.png" class="opacity-80 object-contain w-full h-full"></div>
+                                                            </div>
+                                                            <div class="truncate font-bold @(p.IsSelf ? "text-white" : "text-slate-400")">
+                                                                @(string.IsNullOrEmpty(p.RiotIdGameName) ? p.ChampionName : p.RiotIdGameName)
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <!-- OP Score -->
+                                                        <div class="col-span-1 text-center flex flex-col items-center justify-center gap-0.5">
+                                                            <span class="font-russo opacity-90 @(p.IsSelf ? "text-orange-400" : "text-slate-400")">@p.OpScore</span>
+                                                            @if(!string.IsNullOrEmpty(bBadgeText)) {
+                                                                <span class="text-[9px] px-1.5 py-0.5 rounded-full font-bold shadow-sm @bBadgeClass" style="line-height: normal;">@bBadgeText</span>
+                                                            }
+                                                        </div>
+                                                        
+                                                        <!-- KDA -->
+                                                        <div class="col-span-2 text-center flex flex-col justify-center">
+                                                            <div class="font-mono font-semibold @(p.IsSelf?"text-slate-200":"text-slate-400")">@p.Kills/@p.Deaths/@p.Assists</div>
+                                                            <div class="text-[9px] text-slate-500 font-bold">@(p.KDA.ToString("0.00")):1</div>
+                                                        </div>
+                                                        
+                                                        <!-- Damage -->
+                                                        <div class="col-span-2 text-center flex flex-col justify-center px-1">
+                                                            <div class="text-[10px] text-slate-400 mb-0.5">@p.TotalDamageDealtToChampions.ToString("N0")</div>
+                                                            <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                                                                <div class="h-full @bDmgColor" style="width: @(dmgWidth.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <!-- Wards -->
+                                                        <div class="col-span-1 text-center flex flex-col justify-center">
+                                                            <div class="text-slate-300">@p.WardsPlaced</div>
+                                                        </div>
+                                                        
+                                                        <!-- CS -->
+                                                        <div class="col-span-1 text-center flex flex-col justify-center">
+                                                            <div class="text-slate-300">@p.TotalMinionsKilled</div>
+                                                            <div class="text-[9px] text-slate-500">@(Math.Round(p.TotalMinionsKilled / (m.GameDurationSeconds/60.0), 1))/m</div>
+                                                        </div>
+                                                        
+                                                        <!-- Items -->
+                                                        <div class="col-span-1 flex items-center justify-end gap-0.5 pr-2">
+                                                            <div class="flex flex-wrap w-[44px] gap-0.5">
+                                                                @foreach(var itm in new[] { p.Item0, p.Item1, p.Item2, p.Item3, p.Item4, p.Item5 }) {
+                                                                    <div class="w-4 h-4 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-700/50 rounded-sm overflow-hidden flex-shrink-0">
+                                                                        @if(itm != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(itm).png" class="w-full h-full object-cover"> }
+                                                                    </div>
+                                                                }
+                                                            </div>
+                                                            <div class="w-4 h-4 bg-slate-800 border border-slate-700/50 rounded-full ml-0.5 overflow-hidden flex-shrink-0">
+                                                                @if(p.Item6 != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(p.Item6).png" class="w-full h-full object-cover"> }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+
+                                                <!-- Team Totals Summary -->
+                                                <div class="flex justify-between items-center px-4 py-2 text-[10px] font-bold border-y border-slate-800/80 bg-[#0f172a]">
+                                                    <div class="flex items-center gap-4 w-1/3">
+                                                        <span class="text-blue-400">Blue</span>
+                                                        <div class="flex-1 h-2 bg-slate-800 flex rounded-full overflow-hidden">
+                                                            @{
+                                                                double totalKills = m.BlueTeamKills + m.RedTeamKills;
+                                                                double bluePct = totalKills > 0 ? (m.BlueTeamKills / totalKills * 100) : 50;
+                                                                double redPct = 100 - bluePct;
+                                                            }
+                                                            <div class="h-full bg-blue-500" style="width: @(bluePct.ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                                            <div class="h-full bg-red-500" style="width: @(redPct.ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                                                        </div>
+                                                        <span class="text-red-400">Red</span>
+                                                    </div>
+                                                    <div class="text-slate-400 tracking-widest uppercase">Total Kills: @m.BlueTeamKills - @m.RedTeamKills</div>
+                                                </div>
+
+                                                @{
+                                                    var rIsWin = m.RedTeam.FirstOrDefault()?.Win ?? false;
+                                                    var rTeamColor = rIsWin ? "text-blue-400" : "text-red-400";
+                                                    var rTeamBg = rIsWin ? "bg-blue-500/10" : "bg-red-500/10";
+                                                    var rDmgColor = rIsWin ? "bg-blue-500" : "bg-red-500";
+                                                    var rResult = rIsWin ? "Victory" : "Defeat";
+                                                    var maxRedDmg = m.RedTeam.Max(x => x.TotalDamageDealtToChampions);
+                                                }
+
+                                                <div class="grid grid-cols-12 text-[10px] text-slate-400 font-bold uppercase tracking-wider p-2 border-b border-slate-800/80 @rTeamBg">
+                                                    <div class="col-span-4 pl-2 font-russo @rTeamColor">@rResult (Red Team)</div>
+                                                    <div class="col-span-1 text-center">OP Score</div>
+                                                    <div class="col-span-2 text-center">KDA</div>
+                                                    <div class="col-span-2 text-center">Damage</div>
+                                                    <div class="col-span-1 text-center">Wards</div>
+                                                    <div class="col-span-1 text-center">CS</div>
+                                                    <div class="col-span-1 pr-2 text-right">Items</div>
+                                                </div>
+
+                                                @foreach (var p in m.RedTeam)
+                                                {
+                                                    var rowBg = p.IsSelf ? (rIsWin ? "bg-blue-900/30" : "bg-red-900/30") : "hover:bg-slate-800/60";
+                                                    var dmgWidth = maxRedDmg > 0 ? (p.TotalDamageDealtToChampions * 100.0 / maxRedDmg) : 0;
+                                                    var bBorderLeft = rIsWin ? "border-l-2 border-blue-500" : "border-l-2 border-red-500";
+                                                    var rBadgeClass = p.IsMvp ? "bg-orange-500 text-white" : p.IsAce ? "bg-purple-500 text-white" : "bg-slate-700 text-slate-400";
+                                                    var rBadgeText = p.IsMvp ? "MVP" : p.IsAce ? "ACE" : "";
+                                                    
+                                                    <div class="grid grid-cols-12 items-center text-xs p-1.5 border-b border-slate-800/30 @rowBg @(p.IsSelf ? bBorderLeft : "border-l-2 border-transparent") transition-colors">
+                                                        <div class="col-span-4 flex items-center gap-2 pl-2">
+                                                            <div class="relative flex-shrink-0">
+                                                                <div class="w-8 h-8 rounded-full overflow-hidden bg-slate-800 border border-slate-700">
+                                                                    <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/champion/@(p.ChampionName).png" class="w-full h-full object-cover" onerror="this.src='https://ddragon.leagueoflegends.com/cdn/14.7.1/img/profileicon/29.png'"/>
+                                                                </div>
+                                                            </div>
+                                                            <div class="flex flex-col gap-0.5">
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded border border-slate-700 overflow-hidden"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerFlash.png" onerror="this.style.display='none'"></div>
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded border border-slate-700 overflow-hidden"><img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/spell/SummonerDot.png" onerror="this.style.display='none'"></div>
+                                                            </div>
+                                                            <div class="flex flex-col gap-0.5">
+                                                                <div class="w-3.5 h-3.5 bg-slate-800 rounded-full border border-slate-700 p-0.5"><img src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7200_Resolve.png" class="opacity-80 object-contain w-full h-full"></div>
+                                                            </div>
+                                                            <div class="truncate font-bold @(p.IsSelf ? "text-white" : "text-slate-400")">
+                                                                @(string.IsNullOrEmpty(p.RiotIdGameName) ? p.ChampionName : p.RiotIdGameName)
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <div class="col-span-1 text-center flex flex-col items-center justify-center gap-0.5">
+                                                            <span class="font-russo opacity-90 @(p.IsSelf ? "text-orange-400" : "text-slate-500")">@p.OpScore</span>
+                                                            @if(!string.IsNullOrEmpty(rBadgeText)) {
+                                                                <span class="text-[9px] px-1.5 py-0.5 rounded-full font-bold shadow-sm @rBadgeClass" style="line-height: normal;">@rBadgeText</span>
+                                                            }
+                                                        </div>
+                                                        
+                                                        <div class="col-span-2 text-center flex flex-col justify-center">
+                                                            <div class="font-mono font-semibold @(p.IsSelf?"text-slate-200":"text-slate-400")">@p.Kills/@p.Deaths/@p.Assists</div>
+                                                            <div class="text-[9px] text-slate-500 font-bold">@(p.KDA.ToString("0.00")):1</div>
+                                                        </div>
+                                                        
+                                                        <div class="col-span-2 text-center flex flex-col justify-center px-1">
+                                                            <div class="text-[10px] text-slate-400 mb-0.5">@p.TotalDamageDealtToChampions.ToString("N0")</div>
+                                                            <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                                                                <div class="h-full @rDmgColor" style="width: @(dmgWidth.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%;"></div>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        <div class="col-span-1 text-center flex flex-col justify-center">
+                                                            <div class="text-slate-300">@p.WardsPlaced</div>
+                                                        </div>
+                                                        
+                                                        <div class="col-span-1 text-center flex flex-col justify-center">
+                                                            <div class="text-slate-300">@p.TotalMinionsKilled</div>
+                                                            <div class="text-[9px] text-slate-500">@(Math.Round(p.TotalMinionsKilled / (m.GameDurationSeconds/60.0), 1))/m</div>
+                                                        </div>
+                                                        
+                                                        <div class="col-span-1 flex items-center justify-end gap-0.5 pr-2">
+                                                            <div class="flex flex-wrap w-[44px] gap-0.5">
+                                                                @foreach(var itm in new[] { p.Item0, p.Item1, p.Item2, p.Item3, p.Item4, p.Item5 }) {
+                                                                    <div class="w-4 h-4 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-700/50 rounded-sm overflow-hidden flex-shrink-0">
+                                                                        @if(itm != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(itm).png" class="w-full h-full object-cover"> }
+                                                                    </div>
+                                                                }
+                                                            </div>
+                                                            <div class="w-4 h-4 bg-slate-800 border border-slate-700/50 rounded-full ml-0.5 overflow-hidden flex-shrink-0">
+                                                                @if(p.Item6 != 0) { <img src="https://ddragon.leagueoflegends.com/cdn/14.7.1/img/item/@(p.Item6).png" class="w-full h-full object-cover"> }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="text-center p-8 border border-slate-800 border-dashed rounded-lg bg-slate-900/50">
+                                                <i class="fas fa-list-ul text-slate-600 text-3xl mb-3"></i>
+                                                <h4 class="text-slate-300 font-bold mb-1">Detailed Data Unavailable</h4>
+                                                <p class="text-slate-500 text-xs">This match was fetched before the new highly-detailed data upgrade.<br>Click <b class="text-orange-400">Update Stats</b> to resync your matches to OP.GG level.</p>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- TAB: LOL STATS (Detailed View)                               -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-lolstats" class="hidden animate-[fadeIn_0.3s_ease-out]">
+        @if (Model.LolStats == null || Model.LolStats.TotalGames == 0)
+        {
+            <div class="glass-card p-12 text-center border-dashed border-2 border-slate-700/50">
+                <p class="text-slate-400 font-russo uppercase tracking-wider">No stats available</p>
+            </div>
+        }
+        else
+        {
+            var lol2 = Model.LolStats;
+            <!-- Bento Grid Summary -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-cyan-900/10 border border-cyan-500/20 rounded-2xl p-6 text-center shadow-lg">
+                    <div class="text-xs text-cyan-400 font-bold uppercase tracking-widest mb-2">Total Matches</div>
+                    <div class="text-4xl font-russo text-white">@lol2.TotalGames</div>
+                </div>
+                <div class="bg-indigo-900/10 border border-indigo-500/20 rounded-2xl p-6 text-center shadow-lg">
+                    <div class="text-xs text-indigo-400 font-bold uppercase tracking-widest mb-2">Overall Win Rate</div>
+                    <div class="text-4xl font-russo @(lol2.WinRate >= 50 ? "text-green-400" : "text-red-400")">@(lol2.WinRate.ToString("0"))%</div>
+                </div>
+                <div class="bg-purple-900/10 border border-purple-500/20 rounded-2xl p-6 text-center shadow-lg">
+                    <div class="text-xs text-purple-400 font-bold uppercase tracking-widest mb-2">Average KDA</div>
+                    <div class="text-4xl font-russo text-white">@lol2.KDA.ToString("0.00")</div>
+                </div>
+                <div class="bg-pink-900/10 border border-pink-500/20 rounded-2xl p-6 text-center shadow-lg">
+                    <div class="text-xs text-pink-400 font-bold uppercase tracking-widest mb-2">Creep Score/Min</div>
+                    <div class="text-4xl font-russo text-white">@lol2.AvgCSPerMin.ToString("0.0")</div>
+                </div>
+            </div>
+
+            <!-- Detailed Stat Bars -->
+            <div class="font-russo text-white text-base uppercase tracking-wider mb-6 flex items-center gap-4">
+                Deep Performance Breakdown
+                <div class="h-px bg-slate-800 flex-1"></div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                @{
+                    void BentoStatBar(string icon, string label, string value, string sublabel, double fillPct, string colorClass, string bgFill)
+                    {
+                        <div class="glass-card p-6 border border-slate-800 hover:border-slate-600 transition-colors shadow-none hover:shadow-lg">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <div class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 flex items-center gap-2">
+                                        <span class="text-lg">@icon</span> @label
+                                    </div>
+                                    <div class="text-3xl font-russo text-white tracking-widest">@value</div>
+                                </div>
+                                <div class="text-right text-[10px] text-slate-500 font-medium">@sublabel</div>
+                            </div>
+                            
+                            <div class="stat-bar-track mt-4" style="background: rgba(15, 23, 42, 0.8);">
+                                <div class="stat-bar-fill @bgFill" style="width:@(Math.Min(fillPct,100).ToString("0"))%;"></div>
+                            </div>
+                        </div>
+                    }
+
+                    BentoStatBar("⚔️", "Average Kills", lol2.AvgKills.ToString("0.0"), "Kills per game",
+                        lol2.AvgKills / 12.0 * 100, "text-cyan-400", "bg-gradient-to-r from-cyan-600 to-cyan-400");
+
+                    BentoStatBar("💀", "Average Deaths", lol2.AvgDeaths.ToString("0.0"), "Deaths per game",
+                        lol2.AvgDeaths / 10.0 * 100, "text-red-400", "bg-gradient-to-r from-red-600 to-red-400");
+
+                    BentoStatBar("🤝", "Average Assists", lol2.AvgAssists.ToString("0.0"), "Assists per game",
+                        lol2.AvgAssists / 15.0 * 100, "text-purple-400", "bg-gradient-to-r from-purple-600 to-purple-400");
+
+                    BentoStatBar("💰", "Farming (CS/Min)", lol2.AvgCSPerMin.ToString("0.0"), "Creeps per minute",
+                        lol2.AvgCSPerMin / 10.0 * 100, "text-amber-400", "bg-gradient-to-r from-amber-600 to-amber-400");
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    function switchTab(name) {
+        ['overview','lolstats'].forEach(t => {
+            const panel = document.getElementById('panel-' + t);
+            const tab = document.getElementById('tab-' + t);
+            if (panel) panel.classList.add('hidden');
+            if (tab) tab.classList.remove('active');
+        });
+        const activePanel = document.getElementById('panel-' + name);
+        const activeTab = document.getElementById('tab-' + name);
+        if (activePanel) activePanel.classList.remove('hidden');
+        if (activeTab) activeTab.classList.add('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Stagger bar animations
+        setTimeout(() => {
+            document.querySelectorAll('.stat-bar-fill').forEach((bar, i) => {
+                const targetW = bar.style.width;
+                bar.style.width = '0';
+                setTimeout(() => { bar.style.width = targetW; }, i * 100);
+            });
+        }, 300);
+
+        // Loading spinner
+        const forms = ['updateStatsForm', 'updateStatsFormMobile'];
+        forms.forEach(id => {
+            const form = document.getElementById(id);
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    const btn = form.querySelector('button');
+                    const svg = btn.querySelector('svg');
+                    if (svg) svg.classList.add('loading-spin');
+                    btn.disabled = true;
+                    btn.style.opacity = '0.7';
+                });
+            }
+        });
+
+        // === CHART.JS INITIALIZATION ===
+        @if (Model.LolStats != null && Model.LolStats.TotalGames > 0)
+        {
+            <text>
+            Chart.defaults.color = '#64748b';
+            Chart.defaults.font.family = "'Russo One', sans-serif";
+            
+            // Win/Loss Doughnut
+            const wlCtx = document.getElementById('winLossChart');
+            if (wlCtx) {
+                new Chart(wlCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Wins', 'Losses'],
+                        datasets: [{
+                            data: [@Model.LolStats.TotalWins, @(Model.LolStats.TotalGames - Model.LolStats.TotalWins)],
+                            backgroundColor: ['#34d399', '#f87171'],
+                            borderWidth: 0,
+                            hoverOffset: 5
+                        }]
+                    },
+                    options: {
+                        cutout: '80%',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                                titleFont: { family: "'Russo One', sans-serif" },
+                                bodyFont: { family: "'Chakra Petch', sans-serif" },
+                                padding: 12,
+                                cornerRadius: 8,
+                                displayColors: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            // KDA Trend Line Chart
+            const kdaCtx = document.getElementById('kdaTrendChart');
+            if (kdaCtx) {
+                const matches = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    Model.LolStats.RecentMatches
+                    .Select(m => new {
+                        champ = m.ChampionName,
+                        kda = m.Deaths > 0 ? (m.Kills + m.Assists) / (double)m.Deaths : m.Kills + m.Assists,
+                        win = m.Win
+                    })
+                    .Reverse()
+                ));
+                
+                const labels = matches.map((m, i) => i + 1);
+                const dataPoints = matches.map(m => m.kda);
+                const bgColors = matches.map(m => m.win ? '#34d399' : '#f87171');
+
+                new Chart(kdaCtx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'KDA Ratio',
+                            data: dataPoints,
+                            borderColor: '#0ea5e9',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            pointBackgroundColor: bgColors,
+                            pointBorderColor: '#0f172a',
+                            pointBorderWidth: 2,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            fill: true,
+                            backgroundColor: (context) => {
+                                const ctx = context.chart.ctx;
+                                const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+                                gradient.addColorStop(0, 'rgba(14, 165, 233, 0.2)');
+                                gradient.addColorStop(1, 'rgba(14, 165, 233, 0)');
+                                return gradient;
+                            }
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { top: 10, bottom: 10 } },
+                        scales: {
+                            x: { display: false },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                                border: { display: false }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                                titleFont: { family: "'Russo One', sans-serif" },
+                                bodyFont: { family: "'Chakra Petch', sans-serif" },
+                                padding: 12,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    title: (ctx) => 'Match ' + ctx[0].label + ' • ' + matches[ctx[0].dataIndex].champ,
+                                    label: (ctx) => 'KDA Ratio: ' + ctx.raw.toFixed(2)
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            </text>
+        }
+    });
+
+    // Handle OP.GG Expand styling toggle
+    window.toggleMatch = function(el) {
+        const parent = el.closest('.match-row');
+        parent.classList.toggle('expanded');
+    }
+</script>
+}

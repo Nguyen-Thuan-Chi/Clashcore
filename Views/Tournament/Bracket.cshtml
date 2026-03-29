@@ -1,0 +1,132 @@
+@model Tournament
+@{ ViewData["Title"] = "Bracket — " + Model.Name; }
+
+<div class="flex items-center justify-between mb-8">
+    <h1 class="font-heading text-3xl text-white flex items-center gap-3">
+        <span class="flex items-center justify-center w-10 h-10 rounded-lg bg-cc-primary/20 text-cc-primary shadow-[0_0_15px_rgba(255,85,0,0.2)]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </span>
+        @Model.Name <span class="text-cc-primary">BRACKET</span>
+    </h1>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm bg-slate-800 hover:bg-slate-700 text-slate-300 border-none transition-colors flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Back to Details
+    </a>
+</div>
+
+@if (!Model.Matches.Any())
+{
+    <div class="flex items-center justify-center py-24 px-4 relative">
+        <div class="absolute inset-0 bg-[url('/images/grid.svg')] bg-center opacity-5 pointer-events-none"></div>
+        <div class="bg-[#0f172a] p-10 rounded-2xl border border-slate-800 text-center max-w-md shadow-2xl relative z-10 w-full">
+            <div class="w-20 h-20 mx-auto mb-6 flex items-center justify-center rounded-xl bg-slate-800/50 border border-slate-700 text-slate-500">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </div>
+            <h2 class="font-heading text-2xl text-white mb-2">Bracket Not Ready</h2>
+            <p class="text-slate-400 text-sm">The tournament bracket has not been generated yet. Wait for the organizer to lock teams.</p>
+        </div>
+    </div>
+}
+else
+{
+    var maxRound = Model.Matches.Max(m => m.Round);
+    <div class="overflow-x-auto pb-8 custom-scrollbar">
+        <div class="flex gap-10 items-stretch min-w-max px-4 py-8 bg-[#0b101a] rounded-2xl border border-slate-800/80 shadow-inner relative">
+            <div class="absolute inset-0 bg-[url('/images/grid.svg')] bg-center opacity-10 pointer-events-none rounded-2xl"></div>
+
+            @for (int round = 1; round <= maxRound; round++)
+            {
+                var roundMatches = Model.Matches.Where(m => m.Round == round).OrderBy(m => m.MatchOrder).ToList();
+                var roundLabel = round == maxRound ? "FINAL" : round == maxRound - 1 ? "SEMIFINAL" : $"ROUND {round}";
+                var isFinal = round == maxRound;
+                
+                <div class="flex-1 w-[260px] relative z-10 flex flex-col">
+                    <div class="text-center mb-8">
+                        <div class="@(isFinal ? "text-cc-primary" : "text-slate-400") text-sm uppercase tracking-widest font-heading font-bold bg-slate-900/80 border border-slate-800 px-4 py-1.5 rounded-full inline-block backdrop-blur-sm shadow-md">
+                            @roundLabel
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col justify-around flex-1 gap-6 relative">
+                        @foreach (var match in roundMatches)
+                        {
+                            var participants = match.Participants.ToList();
+                            var hasResult = participants.Any(p => p.IsWinner);
+                            var canEnterResult = !match.IsBye && participants.Count == 2 && !hasResult;
+
+                            <div class="relative">
+                                <div class="bg-[#0f172a] rounded-xl border border-slate-800 shadow-lg overflow-hidden transition-transform duration-300 hover:scale-[1.02] hover:border-cc-primary/30 @(match.IsBye ? "opacity-60" : "opacity-100")">
+                                    <div class="flex flex-col divide-y divide-slate-800/80">
+                                        @if (participants.Count == 0 || (participants.Count < 2 && !match.IsBye))
+                                        {
+                                            @for(int i=0; i<2; i++) {
+                                                var p = participants.ElementAtOrDefault(i);
+                                                <div class="flex items-center justify-between p-3 bg-slate-900/30">
+                                                    @if(p != null) {
+                                                        <span class="text-white font-semibold truncate text-sm">[@p.Team.Tag] @p.Team.Name</span>
+                                                    } else {
+                                                        <span class="text-slate-600 font-bold uppercase tracking-widest text-xs">TBD</span>
+                                                    }
+                                                    <span class="w-8 h-8 rounded bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500 font-heading">
+                                                        -
+                                                    </span>
+                                                </div>
+                                            }
+                                        }
+                                        else if (match.IsBye)
+                                        {
+                                            var team = participants.FirstOrDefault();
+                                            <div class="flex items-center justify-between p-3 bg-cc-primary/5 border-l-2 border-cc-primary relative overflow-hidden">
+                                                <div class="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-cc-primary/10 to-transparent pointer-events-none"></div>
+                                                <span class="text-white font-semibold truncate text-sm z-10">@(team?.Team.Tag ?? "?") @(team?.Team.Name ?? "")</span>
+                                                <span class="text-xs font-bold text-cc-primary tracking-wider z-10">ADV</span>
+                                            </div>
+                                            <div class="flex items-center justify-between p-3 bg-slate-900/50">
+                                                <span class="text-slate-600 font-bold uppercase tracking-widest text-xs">— BYE —</span>
+                                                <span class="w-8 h-8 rounded bg-slate-800/50 border border-slate-700/50 flex items-center justify-center text-slate-600 font-heading">
+                                                    -
+                                                </span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            @foreach (var p in participants)
+                                            {
+                                                var isWinner = hasResult && p.IsWinner;
+                                                var isLoser = hasResult && !p.IsWinner;
+                                                var bgCls = isWinner ? "bg-cc-primary/10 border-l-2 border-cc-primary" : "bg-slate-900/50";
+                                                var textCls = isWinner ? "text-white" : (isLoser ? "text-slate-500 line-through" : "text-slate-300");
+                                                var scoreBgCls = isWinner ? "bg-cc-primary text-white border-cc-primary shadow-[0_0_10px_rgba(255,85,0,0.5)]" : "bg-slate-800 text-slate-400 border-slate-700";
+
+                                                <div class="flex items-center justify-between p-3 @bgCls transition-colors">
+                                                    <span class="font-semibold truncate text-sm @textCls">[@p.Team.Tag] @p.Team.Name</span>
+                                                    <span class="w-8 h-8 rounded flex items-center justify-center font-heading text-lg border @scoreBgCls">
+                                                        @(hasResult ? p.Score.ToString() : "-")
+                                                    </span>
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+
+                                    @if (canEnterResult && (User.IsInRole("Admin") || User.IsInRole("Organizer")))
+                                    {
+                                        <a asp-controller="Match" asp-action="EnterResult" asp-route-id="@match.Id"
+                                           class="block text-center py-2 text-xs font-bold tracking-widest uppercase transition-colors duration-300 bg-cc-primary text-white hover:bg-orange-600 shadow-inner">
+                                            Enter Result
+                                        </a>
+                                    }
+                                    else if (hasResult)
+                                    {
+                                        <div class="block text-center py-1.5 text-[10px] font-bold tracking-widest uppercase bg-slate-900 text-slate-500 border-t border-slate-800/80">
+                                            Completed
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

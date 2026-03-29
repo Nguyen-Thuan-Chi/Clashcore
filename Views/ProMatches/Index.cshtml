@@ -1,0 +1,172 @@
+@model List<ProMatch>
+@{ ViewData["Title"] = "Pro Matches"; }
+
+<h1 class="font-heading text-3xl text-cc-text mb-2 flex items-center gap-3">
+    <svg class="w-8 h-8 text-cc-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+    PRO MATCHES
+</h1>
+<p class="text-cc-muted mb-8">Follow the latest esports action from top leagues around the world.</p>
+
+@{
+    var live = Model.Where(m => m.Status == ProMatchStatus.Live).ToList();
+    var upcoming = Model.Where(m => m.Status == ProMatchStatus.Upcoming).OrderBy(m => m.MatchTime).ToList();
+    var finished = Model.Where(m => m.Status == ProMatchStatus.Finished).OrderByDescending(m => m.MatchTime).ToList();
+}
+
+<!-- LIVE MATCHES -->
+@if (live.Any())
+{
+    <section class="mb-10">
+        <h2 class="font-heading text-xl text-cc-text mb-4 flex items-center gap-2">
+            <span class="relative flex h-3 w-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background:#EF4444;"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3" style="background:#EF4444;"></span>
+            </span>
+            LIVE NOW
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach (var match in live)
+            {
+                <div class="cc-card p-0 overflow-hidden" style="border-color:#EF4444;box-shadow:0 0 20px rgba(239,68,68,0.2);cursor:default;">
+                    <div class="px-5 py-2 flex items-center justify-between" style="background:rgba(239,68,68,0.1);">
+                        <span class="text-cc-text text-sm font-semibold">@match.TournamentName</span>
+                        <span class="badge badge-sm" style="background:#EF4444;color:#fff;border:none;border-radius:2px;animation:pulse-glow 2s infinite;">LIVE</span>
+                    </div>
+                    <div class="px-5 py-6 flex items-center justify-between">
+                        <div class="flex items-center gap-3 flex-1">
+                            <div class="w-12 h-12 flex items-center justify-center font-heading text-xs text-white" style="background:#FF5500;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamA.Name.Substring(0, Math.Min(2, match.TeamA.Name.Length)).ToUpper()
+                            </div>
+                            <div>
+                                <div class="font-heading text-cc-text">@match.TeamA.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamA.Region</div>
+                            </div>
+                        </div>
+                        <div class="font-heading text-2xl text-cc-muted px-4">VS</div>
+                        <div class="flex items-center gap-3 flex-1 justify-end text-right">
+                            <div>
+                                <div class="font-heading text-cc-text">@match.TeamB.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamB.Region</div>
+                            </div>
+                            <div class="w-12 h-12 flex items-center justify-center font-heading text-xs text-white" style="background:#00D4AA;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamB.Name.Substring(0, Math.Min(2, match.TeamB.Name.Length)).ToUpper()
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 py-2 text-xs text-cc-muted border-t border-cc-border">
+                        Started @match.MatchTime.ToString("MMM dd, HH:mm") UTC
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- UPCOMING MATCHES -->
+@if (upcoming.Any())
+{
+    <section class="mb-10">
+        <h2 class="font-heading text-xl text-cc-text mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-cc-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            UPCOMING
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach (var match in upcoming)
+            {
+                <div class="cc-card p-0 overflow-hidden" style="cursor:default;">
+                    <div class="px-5 py-2 flex items-center justify-between border-b border-cc-border">
+                        <span class="text-cc-muted text-sm">@match.TournamentName</span>
+                        <span class="badge badge-sm" style="background:#F59E0B;color:#000;border:none;border-radius:2px;">UPCOMING</span>
+                    </div>
+                    <div class="px-5 py-5 flex items-center justify-between">
+                        <div class="flex items-center gap-3 flex-1">
+                            <div class="w-10 h-10 flex items-center justify-center font-heading text-xs text-white" style="background:#FF5500;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamA.Name.Substring(0, Math.Min(2, match.TeamA.Name.Length)).ToUpper()
+                            </div>
+                            <div>
+                                <div class="font-heading text-cc-text text-sm">@match.TeamA.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamA.Region</div>
+                            </div>
+                        </div>
+                        <div class="font-heading text-lg text-cc-muted px-3">VS</div>
+                        <div class="flex items-center gap-3 flex-1 justify-end text-right">
+                            <div>
+                                <div class="font-heading text-cc-text text-sm">@match.TeamB.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamB.Region</div>
+                            </div>
+                            <div class="w-10 h-10 flex items-center justify-center font-heading text-xs text-white" style="background:#00D4AA;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamB.Name.Substring(0, Math.Min(2, match.TeamB.Name.Length)).ToUpper()
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 py-2 text-xs text-cc-muted border-t border-cc-border flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        @match.MatchTime.ToString("MMM dd, yyyy · HH:mm") UTC
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- FINISHED MATCHES -->
+@if (finished.Any())
+{
+    <section>
+        <h2 class="font-heading text-xl text-cc-text mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-cc-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            COMPLETED
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach (var match in finished)
+            {
+                var isAWinner = match.WinnerId == match.TeamAId;
+                var isBWinner = match.WinnerId == match.TeamBId;
+
+                <div class="cc-card p-0 overflow-hidden" style="cursor:default;">
+                    <div class="px-5 py-2 flex items-center justify-between border-b border-cc-border">
+                        <span class="text-cc-muted text-sm">@match.TournamentName</span>
+                        <span class="badge badge-sm" style="background:#8B949E;color:#fff;border:none;border-radius:2px;">FINISHED</span>
+                    </div>
+                    <div class="px-5 py-5 flex items-center justify-between">
+                        <div class="flex items-center gap-3 flex-1 @(isAWinner ? "" : "opacity-50")">
+                            <div class="w-10 h-10 flex items-center justify-center font-heading text-xs text-white" style="background:@(isAWinner ? "#00D4AA" : "#30363D");clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamA.Name.Substring(0, Math.Min(2, match.TeamA.Name.Length)).ToUpper()
+                            </div>
+                            <div>
+                                <div class="font-heading text-sm @(isAWinner ? "text-cc-secondary" : "text-cc-muted")">@match.TeamA.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamA.Region</div>
+                            </div>
+                            @if (isAWinner)
+                            {
+                                <span class="badge badge-xs" style="background:#00D4AA;color:#000;border:none;border-radius:2px;">WIN</span>
+                            }
+                        </div>
+                        <div class="font-heading text-lg text-cc-muted px-3">VS</div>
+                        <div class="flex items-center gap-3 flex-1 justify-end text-right @(isBWinner ? "" : "opacity-50")">
+                            @if (isBWinner)
+                            {
+                                <span class="badge badge-xs" style="background:#00D4AA;color:#000;border:none;border-radius:2px;">WIN</span>
+                            }
+                            <div>
+                                <div class="font-heading text-sm @(isBWinner ? "text-cc-secondary" : "text-cc-muted")">@match.TeamB.Name</div>
+                                <div class="text-cc-muted text-xs">@match.TeamB.Region</div>
+                            </div>
+                            <div class="w-10 h-10 flex items-center justify-center font-heading text-xs text-white" style="background:@(isBWinner ? "#00D4AA" : "#30363D");clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);">
+                                @match.TeamB.Name.Substring(0, Math.Min(2, match.TeamB.Name.Length)).ToUpper()
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 py-2 text-xs text-cc-muted border-t border-cc-border">
+                        Played @match.MatchTime.ToString("MMM dd, yyyy · HH:mm") UTC
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@if (!Model.Any())
+{
+    <div class="cc-card p-12 text-center text-cc-muted" style="cursor:default;">No pro matches available.</div>
+}

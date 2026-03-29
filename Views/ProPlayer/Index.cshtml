@@ -1,0 +1,79 @@
+@model Clashcore.ViewModels.ProPlayerViewModel
+@{
+    ViewData["Title"] = $"{Model.Name} - Pro Player";
+}
+
+<div class="max-w-4xl mx-auto pb-12">
+    <!-- Header Card -->
+    <div class="cc-card p-6 md:p-8 mb-6 relative overflow-hidden" style="cursor:default; border-color:var(--cc-border);">
+        <!-- Background subtle glow based on role -->
+        <div class="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10 pointer-events-none" 
+             style="background: radial-gradient(circle, var(--cc-primary) 0%, transparent 70%); transform: translate(30%, -30%);"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div class="flex items-center gap-5">
+                <!-- Avatar -->
+                @if (string.IsNullOrEmpty(Model.ProfileImageUrl))
+                {
+                    <div class="w-24 h-24 rounded bg-cc-bg-elevated flex items-center justify-center text-4xl font-heading text-cc-primary" style="border: 2px solid var(--cc-border);">
+                        @(Model.Name.Substring(0, 1).ToUpper())
+                    </div>
+                }
+                else
+                {
+                    <img src="@Model.ProfileImageUrl" alt="@Model.Name" class="w-24 h-24 rounded object-cover" style="border: 2px solid var(--cc-border);" />
+                }
+
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-cc-primary font-bold">@Model.TeamName</span>
+                        @if (!string.IsNullOrEmpty(Model.Country))
+                        {
+                            <span class="text-xs text-cc-muted px-1 border border-cc-border rounded">@Model.Country</span>
+                        }
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-heading text-cc-text mb-2">@Model.Name</h1>
+                    
+                    <span class="badge uppercase tracking-wider text-xs font-bold" style="background:var(--cc-bg-elevated); color:var(--cc-primary); border:1px solid var(--cc-border); border-radius:2px;">
+                        Role: @Model.Role
+                    </span>
+                </div>
+            </div>
+
+            <!-- Team Logo Side -->
+            @if (!string.IsNullOrEmpty(Model.TeamLogoUrl))
+            {
+                <div class="hidden md:block">
+                    <img src="@Model.TeamLogoUrl" alt="@Model.TeamName" class="w-20 h-20 object-contain opacity-80" />
+                </div>
+            }
+        </div>
+    </div>
+
+    <h2 class="text-xl font-heading text-cc-text mb-4 flex items-center gap-2 mt-8">
+        <svg class="w-5 h-5 text-cc-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Tournament Performance
+    </h2>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div class="cc-card p-6 text-center" style="cursor:default; border-top: 3px solid var(--cc-primary);">
+            <div class="text-cc-muted text-xs uppercase tracking-widest font-heading mb-2">Matches Played</div>
+            <div class="text-3xl font-bold text-cc-text">@Model.TournamentMatchesPlayed</div>
+            <div class="text-[10px] text-cc-muted mt-2">Recorded in Pro Tournaments</div>
+        </div>
+        
+        <div class="cc-card p-6 text-center" style="cursor:default; border-top: 3px solid var(--cc-secondary);">
+            <div class="text-cc-muted text-xs uppercase tracking-widest font-heading mb-2">Team Win Rate</div>
+            <div class="text-3xl font-bold" style="color:var(--cc-secondary);">@Model.TournamentWinRate</div>
+            <div class="text-[10px] text-cc-muted mt-2">Aggregate Team Performance</div>
+        </div>
+        
+        <div class="cc-card p-6 text-center" style="cursor:default; border-top: 3px solid #8b5cf6;">
+            <div class="text-cc-muted text-xs uppercase tracking-widest font-heading mb-2">Avg KDA (Simulated)</div>
+            <div class="text-3xl font-bold text-cc-text" style="color:#d8b4fe;">@Model.MockKDA</div>
+            <div class="text-[10px] text-cc-muted mt-2">Kills / Deaths / Assists</div>
+        </div>
+    </div>
+
+</div>
